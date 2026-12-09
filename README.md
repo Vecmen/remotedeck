@@ -348,4 +348,4 @@ $env:RD_SMOKE_SHOT = "C:\temp\ui.png"; npx electron .
 
 ## Licence
 
-MIT.
+MIT. See [LICENSE](LICENSE).
