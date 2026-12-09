@@ -1,0 +1,8 @@
+# Normalise line endings: CI runs on Windows but the sources are LF.
+* text=auto eol=lf
+
+# Binary assets must never be normalised.
+*.png binary
+*.ico binary
+*.exe binary
+*.7z binary

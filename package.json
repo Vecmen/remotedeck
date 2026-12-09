@@ -1,0 +1,54 @@
+{
+  "name": "remotedeck",
+  "version": "0.1.0",
+  "description": "Remote desktop client for VNC and SSH over Tailscale, with SFTP file transfer, remote screenshots and multi-display switching",
+  "main": "./out/main/index.js",
+  "author": "RemoteDeck",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "dev": "electron-vite dev",
+    "start": "electron-vite preview",
+    "build": "electron-vite build",
+    "typecheck:node": "tsc -p tsconfig.node.json --noEmit",
+    "typecheck:web": "tsc -p tsconfig.web.json --noEmit",
+    "typecheck": "npm run typecheck:node && npm run typecheck:web",
+    "verify": "node --import tsx scripts/verify.ts",
+    "package": "electron-vite build && electron-builder --win --dir",
+    "dist": "electron-vite build && electron-builder --win",
+    "icon": "node --import tsx scripts/makeIcon.ts",
+    "precache": "node --import tsx scripts/preCache.ts",
+    "release": "electron-vite build && electron-builder --win --publish always"
+  },
+  "dependencies": {
+    "@novnc/novnc": "^1.5.0",
+    "@xterm/addon-fit": "^0.10.0",
+    "@xterm/addon-web-links": "^0.11.0",
+    "@xterm/xterm": "^5.5.0",
+    "electron-updater": "^6.8.11",
+    "ssh2": "^1.16.0",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.9",
+    "@types/react": "^18.3.14",
+    "@types/react-dom": "^18.3.2",
+    "@types/ssh2": "^1.15.1",
+    "@types/ws": "^8.5.13",
+    "@vitejs/plugin-react": "^4.3.4",
+    "electron": "^33.3.1",
+    "electron-builder": "^25.1.8",
+    "electron-vite": "^2.3.0",
+    "lucide-react": "^0.468.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "tsx": "^4.23.15",
+    "typescript": "^5.7.2",
+    "vite": "^5.4.11",
+    "zustand": "^5.0.2"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Vecmen/remotedeck.git"
+  }
+}

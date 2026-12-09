@@ -1,0 +1,95 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+# Cancel an in-flight run when the same branch is pushed again.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Typecheck, verify and build
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      # `npm ci` needs Electron's postinstall to fetch its binary. That is only
+      # required for packaging, not for typechecking or the parser tests, so it
+      # is left on: skipping it would make `electron-vite build` fail later.
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      # The verification suite exercises the probe parsers against captured
+      # tool output and the WebSocket/TCP bridge against a real socket. The
+      # Tailscale check inside it degrades to a skip when the CLI is absent,
+      # which is always the case on a hosted runner.
+      - name: Verify
+        run: npm run verify
+
+      - name: Build
+        run: npm run build
+
+  installer:
+    name: Windows installer
+    runs-on: windows-latest
+    # Only build the installer for tagged releases: it downloads the Electron
+    # binaries and the NSIS toolchain, which is slow and pointless per-PR.
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: check
+    permissions:
+      # Required to create the release and upload assets to it.
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Builds and uploads the installer, its blockmap and latest.yml to the
+      # GitHub release for this tag. electron-updater reads latest.yml to decide
+      # whether an update exists, and the blockmap to download only the changed
+      # parts of the installer.
+      #
+      # electron-builder's winCodeSign bundle contains macOS symlinks that
+      # Windows refuses to create without SeCreateSymbolicLinkPrivilege. GitHub
+      # runners hold that privilege; a local Windows box usually does not, so
+      # scripts/preCache.ts exists for that case. See README "Building".
+      - name: Build and publish installer
+        run: npm run release
+        env:
+          # Scoped to this repository and provided by Actions; no PAT needed to
+          # publish a release on the repo the workflow is running in.
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Nothing is signed; without this electron-builder hunts for a
+          # certificate in the machine store and warns at length.
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: remotedeck-windows
+          path: |
+            release/*.exe
+            release/*.exe.blockmap
+            release/latest.yml
+          if-no-files-found: error

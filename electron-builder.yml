@@ -1,0 +1,36 @@
+appId: dev.remotedeck.client
+productName: RemoteDeck
+directories:
+  buildResources: build
+  output: release
+files:
+  - out/**/*
+  - package.json
+  - '!**/*.map'
+asarUnpack:
+  - resources/**
+# Where updates are published and, at runtime, fetched from. electron-builder
+# bakes this into resources/app-update.yml at package time, and electron-updater
+# reads it from there. `owner` and `repo` are inherited from the `repository`
+# field in package.json -- set that before cutting a release.
+publish:
+  provider: github
+  releaseType: release
+
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  artifactName: ${productName}-${version}-setup.${ext}
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  perMachine: false
+  createDesktopShortcut: true
+  shortcutName: RemoteDeck
+linux:
+  target: [AppImage]
+  category: Network
+mac:
+  target: [dmg]
+  category: public.app-category.utilities

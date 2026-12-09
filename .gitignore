@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Build output
+out/
+release/
+dist/
+
+# Generated icons (rebuild with `npm run icon`)
+build/icon.ico
+build/icon.png
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs and local env
+*.log
+.env
+.env.local
