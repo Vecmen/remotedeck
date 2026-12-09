@@ -6,6 +6,9 @@ out/
 release/
 dist/
 
+# TypeScript incremental build caches
+*.tsbuildinfo
+
 # Generated icons (rebuild with `npm run icon`)
 build/icon.ico
 build/icon.png
