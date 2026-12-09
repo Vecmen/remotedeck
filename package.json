@@ -1,6 +1,6 @@
 {
   "name": "remotedeck",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Remote desktop client for VNC and SSH over Tailscale, with SFTP file transfer, remote screenshots and multi-display switching",
   "main": "./out/main/index.js",
   "author": "RemoteDeck",
