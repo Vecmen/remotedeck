@@ -114,6 +114,44 @@ export function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // Keep Tailscale presence current.
+  //
+  // Polled rather than pushed: `tailscale status` is a local CLI call against
+  // the daemon on this machine, so it is cheap, and the daemon has no event
+  // stream we can subscribe to. 30s is frequent enough for an at-a-glance
+  // indicator without spawning processes constantly. Paused while the window
+  // is hidden, since nobody is looking at the dots.
+  useEffect(() => {
+    const INTERVAL = 30_000
+    let timer: ReturnType<typeof setInterval> | null = null
+
+    const start = (): void => {
+      if (timer !== null) return
+      timer = setInterval(() => void refreshTailscale(), INTERVAL)
+    }
+    const stop = (): void => {
+      if (timer === null) return
+      clearInterval(timer)
+      timer = null
+    }
+
+    const onVisibility = (): void => {
+      if (document.hidden) {
+        stop()
+      } else {
+        void refreshTailscale()
+        start()
+      }
+    }
+
+    if (!document.hidden) start()
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => {
+      stop()
+      document.removeEventListener('visibilitychange', onVisibility)
+    }
+  }, [])
+
   // Apply the theme to the document root.
   useEffect(() => {
     const theme = prefs?.theme ?? 'dark'

@@ -26,6 +26,30 @@
   --mono: 'Cascadia Mono', 'Consolas', 'SF Mono', Menlo, monospace;
   --sans: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
   --shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+
+  /* Terminal palette. xterm cannot read CSS variables itself, so SshTerminal
+     resolves these at runtime and rebuilds its theme. Defined once here; a
+     theme below overrides only what it actually changes. */
+  --term-bg: var(--bg-sunken);
+  --term-fg: var(--text);
+  --term-cursor: var(--accent);
+  --term-selection: #2f5fb0aa;
+  --term-black: #1a1d23;
+  --term-red: #f4636b;
+  --term-green: #38c172;
+  --term-yellow: #e0a83c;
+  --term-blue: #4c8dff;
+  --term-magenta: #c08bf0;
+  --term-cyan: #35b8c4;
+  --term-white: #c7ccd6;
+  --term-bright-black: #5c6472;
+  --term-bright-red: #ff8088;
+  --term-bright-green: #5bd98c;
+  --term-bright-yellow: #f0c160;
+  --term-bright-blue: #78a9ff;
+  --term-bright-magenta: #d4a8f7;
+  --term-bright-cyan: #5cd0da;
+  --term-bright-white: #f2f4f8;
 }
 
 :root[data-theme='light'] {
@@ -45,6 +69,246 @@
   --warn: #b1791f;
   --error: #d13c45;
   --shadow: 0 8px 28px rgba(0, 0, 0, 0.14);
+  --term-bg: #ffffff;
+  --term-selection: #93b4f588;
+  --term-black: #1a1d23;
+  --term-red: #c8323a;
+  --term-green: #1f8a4c;
+  --term-yellow: #96681a;
+  --term-blue: #2563eb;
+  --term-magenta: #8b3fc0;
+  --term-cyan: #1f7f8a;
+  --term-white: #5a626f;
+  --term-bright-black: #8b93a1;
+  --term-bright-red: #e04b53;
+  --term-bright-green: #27a35c;
+  --term-bright-yellow: #b1791f;
+  --term-bright-blue: #4c8dff;
+  --term-bright-magenta: #a95fd8;
+  --term-bright-cyan: #2a9aa6;
+  --term-bright-white: #1a1d23;
+}
+
+/* True black, for OLED panels where #000 costs no backlight and black pixels
+   are genuinely off. Borders carry the structure that background steps carry
+   in the other dark themes. */
+:root[data-theme='oled'] {
+  --bg: #000000;
+  --bg-raised: #0a0a0c;
+  --bg-sunken: #000000;
+  --bg-hover: #16161b;
+  --bg-active: #212128;
+  --border: #22222a;
+  --border-strong: #3a3a46;
+  --text: #ededf2;
+  --text-dim: #9d9daa;
+  --text-faint: #6c6c7a;
+  --accent: #5b9dff;
+  --accent-dim: #2b5496;
+  --shadow: 0 8px 28px rgba(0, 0, 0, 0.9);
+  --term-bg: #000000;
+}
+
+/* Green phosphor. Deliberately monochrome, including the terminal palette --
+   a CRT had one phosphor, so ANSI colours become shades of it. */
+:root[data-theme='matrix'] {
+  --bg: #000000;
+  --bg-raised: #04120a;
+  --bg-sunken: #000000;
+  --bg-hover: #07240f;
+  --bg-active: #0b3517;
+  --border: #0f3d1d;
+  --border-strong: #1a6b32;
+  --text: #4aff91;
+  --text-dim: #27a35c;
+  --text-faint: #18703d;
+  --accent: #00ff6a;
+  --accent-dim: #0a7a38;
+  --accent-text: #001a0a;
+  --ok: #00ff6a;
+  --warn: #c8ff3c;
+  --error: #ff5f56;
+  --shadow: 0 8px 28px rgba(0, 60, 25, 0.55);
+  --term-bg: #000000;
+  --term-fg: #4aff91;
+  --term-cursor: #00ff6a;
+  --term-selection: #00ff6a44;
+  --term-black: #002b12;
+  --term-red: #ff5f56;
+  --term-green: #00ff6a;
+  --term-yellow: #c8ff3c;
+  --term-blue: #27a35c;
+  --term-magenta: #52d98a;
+  --term-cyan: #3ce08a;
+  --term-white: #4aff91;
+  --term-bright-black: #18703d;
+  --term-bright-red: #ff8077;
+  --term-bright-green: #7bffb0;
+  --term-bright-yellow: #e0ff7a;
+  --term-bright-blue: #3ccf78;
+  --term-bright-magenta: #8bffbd;
+  --term-bright-cyan: #6effa8;
+  --term-bright-white: #c8ffdd;
+}
+
+/* Amber CRT, the other classic monochrome phosphor. */
+:root[data-theme='amber'] {
+  --bg: #0d0a04;
+  --bg-raised: #151006;
+  --bg-sunken: #070501;
+  --bg-hover: #221a09;
+  --bg-active: #30240c;
+  --border: #3a2c10;
+  --border-strong: #5f4718;
+  --text: #ffb53c;
+  --text-dim: #c08424;
+  --text-faint: #8a5e19;
+  --accent: #ffb000;
+  --accent-dim: #8a5e00;
+  --accent-text: #1a1000;
+  --ok: #d2e000;
+  --warn: #ff8c00;
+  --error: #ff5540;
+  --shadow: 0 8px 28px rgba(60, 35, 0, 0.6);
+  --term-bg: #070501;
+  --term-fg: #ffb53c;
+  --term-cursor: #ffb000;
+  --term-selection: #ffb00044;
+  --term-black: #2b1d05;
+  --term-red: #ff5540;
+  --term-green: #d2e000;
+  --term-yellow: #ffb000;
+  --term-blue: #c08424;
+  --term-magenta: #e0953a;
+  --term-cyan: #d9a832;
+  --term-white: #ffb53c;
+  --term-bright-black: #8a5e19;
+  --term-bright-red: #ff8066;
+  --term-bright-green: #eaff4a;
+  --term-bright-yellow: #ffcf5c;
+  --term-bright-blue: #d9a046;
+  --term-bright-magenta: #ffc176;
+  --term-bright-cyan: #ffc96b;
+  --term-bright-white: #ffe0ad;
+}
+
+/* Nord: cool, low-contrast, easy for long sessions. */
+:root[data-theme='nord'] {
+  --bg: #2e3440;
+  --bg-raised: #3b4252;
+  --bg-sunken: #272c36;
+  --bg-hover: #434c5e;
+  --bg-active: #4c566a;
+  --border: #434c5e;
+  --border-strong: #566074;
+  --text: #eceff4;
+  --text-dim: #c3ccda;
+  --text-faint: #8d98ab;
+  --accent: #88c0d0;
+  --accent-dim: #5e81ac;
+  --accent-text: #2e3440;
+  --ok: #a3be8c;
+  --warn: #ebcb8b;
+  --error: #bf616a;
+  --shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
+  --term-bg: #272c36;
+  --term-selection: #5e81ac88;
+  --term-black: #3b4252;
+  --term-red: #bf616a;
+  --term-green: #a3be8c;
+  --term-yellow: #ebcb8b;
+  --term-blue: #81a1c1;
+  --term-magenta: #b48ead;
+  --term-cyan: #88c0d0;
+  --term-white: #e5e9f0;
+  --term-bright-black: #4c566a;
+  --term-bright-red: #d08770;
+  --term-bright-green: #b5cd9e;
+  --term-bright-yellow: #f0d9a4;
+  --term-bright-blue: #88c0d0;
+  --term-bright-magenta: #c5a3bf;
+  --term-bright-cyan: #9fd4e0;
+  --term-bright-white: #eceff4;
+}
+
+/* Gruvbox dark: warm, high contrast, retro. */
+:root[data-theme='gruvbox'] {
+  --bg: #282828;
+  --bg-raised: #32302f;
+  --bg-sunken: #1d2021;
+  --bg-hover: #3c3836;
+  --bg-active: #504945;
+  --border: #3c3836;
+  --border-strong: #665c54;
+  --text: #ebdbb2;
+  --text-dim: #bdae93;
+  --text-faint: #928374;
+  --accent: #83a598;
+  --accent-dim: #458588;
+  --accent-text: #1d2021;
+  --ok: #b8bb26;
+  --warn: #fabd2f;
+  --error: #fb4934;
+  --shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+  --term-bg: #1d2021;
+  --term-selection: #45858888;
+  --term-black: #3c3836;
+  --term-red: #fb4934;
+  --term-green: #b8bb26;
+  --term-yellow: #fabd2f;
+  --term-blue: #83a598;
+  --term-magenta: #d3869b;
+  --term-cyan: #8ec07c;
+  --term-white: #d5c4a1;
+  --term-bright-black: #928374;
+  --term-bright-red: #ff6a56;
+  --term-bright-green: #d0d046;
+  --term-bright-yellow: #ffd45e;
+  --term-bright-blue: #9fbcae;
+  --term-bright-magenta: #e8a0b4;
+  --term-bright-cyan: #a6d495;
+  --term-bright-white: #fbf1c7;
+}
+
+/* Synthwave: neon on deep violet. The loudest option, by design. */
+:root[data-theme='synthwave'] {
+  --bg: #1a1033;
+  --bg-raised: #241545;
+  --bg-sunken: #120a24;
+  --bg-hover: #2f1c59;
+  --bg-active: #3d2470;
+  --border: #3a2470;
+  --border-strong: #5a37a8;
+  --text: #f5e6ff;
+  --text-dim: #c0a3e8;
+  --text-faint: #8d74b5;
+  --accent: #ff4ecd;
+  --accent-dim: #a3277f;
+  --accent-text: #15062b;
+  --ok: #4ef0c0;
+  --warn: #ffcc4e;
+  --error: #ff5470;
+  --shadow: 0 8px 28px rgba(60, 0, 80, 0.65);
+  --term-bg: #120a24;
+  --term-fg: #f5e6ff;
+  --term-cursor: #ff4ecd;
+  --term-selection: #ff4ecd44;
+  --term-black: #2f1c59;
+  --term-red: #ff5470;
+  --term-green: #4ef0c0;
+  --term-yellow: #ffcc4e;
+  --term-blue: #6a8bff;
+  --term-magenta: #ff4ecd;
+  --term-cyan: #4ee0f0;
+  --term-white: #ddc9f2;
+  --term-bright-black: #8d74b5;
+  --term-bright-red: #ff7d93;
+  --term-bright-green: #7ff7d4;
+  --term-bright-yellow: #ffdd85;
+  --term-bright-blue: #96aeff;
+  --term-bright-magenta: #ff85dd;
+  --term-bright-cyan: #85ecf7;
+  --term-bright-white: #f5e6ff;
 }
 
 /* --------------------------------------------------------------------------
@@ -1088,6 +1352,52 @@ textarea {
 }
 .notice.ok .ic {
   color: var(--ok);
+}
+
+/* --------------------------------------------------------------------------
+   Tailscale presence
+   -------------------------------------------------------------------------- */
+
+.presence {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+.presence > i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text-faint);
+  flex: none;
+}
+.presence.online {
+  color: var(--ok);
+}
+.presence.online > i {
+  background: var(--ok);
+  /* A soft halo so "up" reads at a glance without relying on colour alone. */
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 22%, transparent);
+}
+.presence.offline > i {
+  background: transparent;
+  border: 1.5px solid var(--text-faint);
+}
+.presence.unknown > i {
+  background: transparent;
+  border: 1.5px dashed var(--text-faint);
+}
+
+.name-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.name-line > .presence {
+  flex: none;
 }
 
 /* --------------------------------------------------------------------------

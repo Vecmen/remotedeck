@@ -6,6 +6,31 @@ import { prefsStore } from './store/prefs'
 
 const isDev = !app.isPackaged
 
+/**
+ * The window's initial background, matched to the saved theme. Without this the
+ * frame paints the default colour for a moment before the renderer loads, which
+ * on the true-black themes is a visible grey flash.
+ */
+function windowBackground(): string {
+  switch (prefsStore.get().theme) {
+    case 'light':
+      return '#f4f5f7'
+    case 'oled':
+    case 'matrix':
+      return '#000000'
+    case 'amber':
+      return '#0d0a04'
+    case 'nord':
+      return '#2e3440'
+    case 'gruvbox':
+      return '#282828'
+    case 'synthwave':
+      return '#1a1033'
+    default:
+      return '#14161a'
+  }
+}
+
 let mainWindow: BrowserWindow | null = null
 
 function createWindow(): void {
@@ -15,7 +40,7 @@ function createWindow(): void {
     minWidth: 960,
     minHeight: 640,
     show: false,
-    backgroundColor: prefsStore.get().theme === 'light' ? '#f4f5f7' : '#14161a',
+    backgroundColor: windowBackground(),
     autoHideMenuBar: true,
     title: 'RemoteDeck',
     webPreferences: {

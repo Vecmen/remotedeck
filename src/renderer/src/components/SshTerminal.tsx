@@ -11,36 +11,44 @@ interface Props {
   visible: boolean
 }
 
-const DARK_THEME = {
-  background: '#0f1115',
-  foreground: '#e4e7ec',
-  cursor: '#4c8dff',
-  cursorAccent: '#0f1115',
-  selectionBackground: '#2f5fb0aa',
-  black: '#1a1d23',
-  red: '#f4636b',
-  green: '#38c172',
-  yellow: '#e0a83c',
-  blue: '#4c8dff',
-  magenta: '#c08bf0',
-  cyan: '#35b8c4',
-  white: '#c7ccd6',
-  brightBlack: '#5c6472',
-  brightRed: '#ff8088',
-  brightGreen: '#5bd98c',
-  brightYellow: '#f0c160',
-  brightBlue: '#78a9ff',
-  brightMagenta: '#d4a8f7',
-  brightCyan: '#5cd0da',
-  brightWhite: '#f2f4f8'
-}
-
-const LIGHT_THEME = {
-  background: '#ffffff',
-  foreground: '#1a1d23',
-  cursor: '#2563eb',
-  cursorAccent: '#ffffff',
-  selectionBackground: '#93b4f588'
+/**
+ * Build xterm's palette from the active theme's CSS variables.
+ *
+ * xterm renders to a canvas and cannot read CSS variables itself, so every
+ * colour has to be resolved to a concrete value and handed over. Driving it
+ * from the same custom properties the rest of the UI uses means a new theme
+ * only has to define variables -- no terminal-specific code changes.
+ */
+function readTerminalTheme(): Record<string, string> {
+  const css = getComputedStyle(document.documentElement)
+  const v = (name: string, fallback: string): string => {
+    const value = css.getPropertyValue(name).trim()
+    return value || fallback
+  }
+  const background = v('--term-bg', '#0f1115')
+  return {
+    background,
+    foreground: v('--term-fg', '#e4e7ec'),
+    cursor: v('--term-cursor', '#4c8dff'),
+    cursorAccent: background,
+    selectionBackground: v('--term-selection', '#2f5fb0aa'),
+    black: v('--term-black', '#1a1d23'),
+    red: v('--term-red', '#f4636b'),
+    green: v('--term-green', '#38c172'),
+    yellow: v('--term-yellow', '#e0a83c'),
+    blue: v('--term-blue', '#4c8dff'),
+    magenta: v('--term-magenta', '#c08bf0'),
+    cyan: v('--term-cyan', '#35b8c4'),
+    white: v('--term-white', '#c7ccd6'),
+    brightBlack: v('--term-bright-black', '#5c6472'),
+    brightRed: v('--term-bright-red', '#ff8088'),
+    brightGreen: v('--term-bright-green', '#5bd98c'),
+    brightYellow: v('--term-bright-yellow', '#f0c160'),
+    brightBlue: v('--term-bright-blue', '#78a9ff'),
+    brightMagenta: v('--term-bright-magenta', '#d4a8f7'),
+    brightCyan: v('--term-bright-cyan', '#5cd0da'),
+    brightWhite: v('--term-bright-white', '#f2f4f8')
+  }
 }
 
 /** Decode base64 shell output into the bytes xterm expects. */
@@ -56,10 +64,11 @@ export function SshTerminal({ panel, visible }: Props) {
   const termRef = useRef<Terminal | null>(null)
   const fitRef = useRef<FitAddon | null>(null)
   const shellIdRef = useRef<string | null>(null)
-  const prefs = useApp((s) => s.prefs)
+  const sessionIdRef = useRef<string | null>(null)
   const toast = useApp((s) => s.toast)
   const sessionId = panel.sshSessionId
   const connected = panel.sshStatus === 'connected'
+  sessionIdRef.current = sessionId ?? null
 
   // Create the terminal once.
   useEffect(() => {
@@ -73,7 +82,7 @@ export function SshTerminal({ panel, visible }: Props) {
       cursorBlink: true,
       scrollback: 10_000,
       allowProposedApi: true,
-      theme: prefs?.theme === 'light' ? LIGHT_THEME : DARK_THEME
+      theme: readTerminalTheme()
     })
     const fit = new FitAddon()
     term.loadAddon(fit)
@@ -81,6 +90,57 @@ export function SshTerminal({ panel, visible }: Props) {
     term.open(host)
     termRef.current = term
     fitRef.current = fit
+
+    /*
+     * Terminal clipboard.
+     *
+     * Ctrl+Shift+C / Ctrl+Shift+V rather than Ctrl+C / Ctrl+V, because Ctrl+C
+     * must keep sending SIGINT -- that is the whole reason terminals use the
+     * shifted pair. Ctrl+Shift+C with no selection is passed through rather
+     * than swallowed, so it still reaches the remote program.
+     *
+     * Returning false tells xterm not to process the event itself.
+     */
+    term.attachCustomKeyEventHandler((event) => {
+      if (event.type !== 'keydown' || !event.ctrlKey || !event.shiftKey) return true
+      const key = event.key.toLowerCase()
+
+      if (key === 'c') {
+        const selection = term.getSelection()
+        if (!selection) return true
+        void window.rd.clipboard.write(selection)
+        return false
+      }
+
+      if (key === 'v') {
+        void window.rd.clipboard
+          .read()
+          .then((text) => {
+            const session = sessionIdRef.current
+            if (!text || !session || !shellIdRef.current) return
+            return window.rd.ssh.writeShell(session, shellIdRef.current, text)
+          })
+          .catch(() => undefined)
+        return false
+      }
+
+      return true
+    })
+
+    // Right-click pastes, the Windows console convention. Selecting text does
+    // not auto-copy, so this cannot clobber what the user just selected.
+    const onContextMenu = (event: MouseEvent): void => {
+      event.preventDefault()
+      void window.rd.clipboard
+        .read()
+        .then((text) => {
+          const session = sessionIdRef.current
+          if (!text || !session || !shellIdRef.current) return
+          return window.rd.ssh.writeShell(session, shellIdRef.current, text)
+        })
+        .catch(() => undefined)
+    }
+    host.addEventListener('contextmenu', onContextMenu)
 
     const resizeObserver = new ResizeObserver(() => {
       // Fitting a hidden element yields nonsense dimensions.
@@ -95,6 +155,7 @@ export function SshTerminal({ panel, visible }: Props) {
     resizeObserver.observe(host)
 
     return () => {
+      host.removeEventListener('contextmenu', onContextMenu)
       resizeObserver.disconnect()
       term.dispose()
       termRef.current = null
@@ -104,11 +165,23 @@ export function SshTerminal({ panel, visible }: Props) {
   }, [])
 
   // Follow the theme.
+  //
+  // Watching the root element rather than reacting to `prefs.theme` directly:
+  // the attribute is set by an effect in App, and a child's effect runs before
+  // its parent's, so reading the variables here on a prefs change would pick up
+  // the previous theme's values. The observer fires after the attribute lands.
   useEffect(() => {
-    if (termRef.current) {
-      termRef.current.options.theme = prefs?.theme === 'light' ? LIGHT_THEME : DARK_THEME
+    const apply = (): void => {
+      if (termRef.current) termRef.current.options.theme = readTerminalTheme()
     }
-  }, [prefs?.theme])
+    apply()
+    const observer = new MutationObserver(apply)
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme']
+    })
+    return () => observer.disconnect()
+  }, [])
 
   // Re-fit when this pane comes to the front.
   useEffect(() => {

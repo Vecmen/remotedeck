@@ -43,6 +43,9 @@ screenshots. You can turn tunnelling off per connection if you need to.
 | **Display detection** | Finds every X display, TigerVNC virtual session, attached monitor and listening RFB server. |
 | **Display switching** | Switch between whole displays (reconnecting to the right port) or crop the view to a single monitor. |
 | **Screenshots** | Capture the viewer, or capture a display on the remote host over SSH — including displays you are not currently viewing. |
+| **Presence** | Saved hosts show whether they are up on the tailnet, and when they were last seen if not. |
+| **Clipboard** | Copy and paste text both ways, in the desktop viewer and the terminal. |
+| **Themes** | Dark, Light, OLED true black, Matrix, Amber CRT, Nord, Gruvbox, Synthwave, or follow the system. |
 
 ---
 
@@ -145,6 +148,9 @@ WantedBy=graphical.target
 |---|---|
 | `Ctrl+Shift+S` | Screenshot the viewer |
 | `Ctrl+Alt+End` | Send Ctrl+Alt+Del to the remote |
+| `Ctrl+Shift+V` | Send the clipboard to the remote (desktop tab, or paste into the terminal) |
+| `Ctrl+Shift+C` | Copy the terminal selection |
+| Right-click | Paste into the terminal |
 
 ---
 
@@ -166,6 +172,41 @@ defined once in `src/shared/api.ts` and checked against the implementation.
 renderer, so the VNC password has to cross the bridge. It is handed over only when a server
 actually asks for it, through a channel that returns nothing else. SSH passwords and key
 passphrases never leave the main process.
+
+### Clipboard, and what "paste" means over RFB
+
+Copying out of a remote desktop is automatic: the RFB protocol pushes the remote
+selection to the client, and RemoteDeck mirrors it onto your clipboard.
+
+Going the other way is not a paste. RFB has no paste operation — it only carries
+a clipboard — so `Ctrl+Shift+V` *sets the remote selection*, and you then press
+paste on the remote side, exactly as you would between two local applications.
+A viewer that claimed to paste directly would be lying about what the protocol
+can do.
+
+The terminal uses `Ctrl+Shift+C` / `Ctrl+Shift+V` rather than the unshifted
+pair, because `Ctrl+C` must keep sending SIGINT. `Ctrl+Shift+C` with nothing
+selected is passed through to the remote program rather than swallowed.
+
+Both paths read and write the clipboard in the main process rather than through
+`navigator.clipboard`, because reading from a renderer needs a permission that
+is not reliably granted.
+
+### Presence, and the difference between offline and unknown
+
+A saved host is matched to a tailnet peer by MagicDNS name, then by address,
+then by short hostname — short names only when the saved host has no dots of its
+own, so `web.example.com` never matches a tailnet peer called `web`.
+
+Presence has three states, not two. **Unknown** means either Tailscale is
+unavailable here, or the host simply is not a machine on this tailnet. Neither
+tells us whether the host is up, so reporting it as offline would be asserting
+something RemoteDeck cannot observe. Only a peer Tailscale knows about and
+reports as down is shown as offline, with the time it was last seen.
+
+Status is polled every 30 seconds, and paused while the window is hidden.
+`tailscale status` is a local call to the daemon on this machine, so it is
+cheap, but there is no event stream to subscribe to.
 
 ### Why monitor cropping works the way it does
 

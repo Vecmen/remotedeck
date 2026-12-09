@@ -191,6 +191,12 @@ export interface RemoteDeckApi {
     openExternal: (url: string) => Promise<void>
   }
 
+  clipboard: {
+    /** The host clipboard's text, or '' when it holds none. */
+    read: () => Promise<string>
+    write: (text: string) => Promise<void>
+  }
+
   updates: {
     /** The current state, without starting anything. */
     state: () => Promise<UpdateState>

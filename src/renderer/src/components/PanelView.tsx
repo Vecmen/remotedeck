@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Camera,
   CameraOff,
+  ClipboardPaste,
   Files,
   Info,
   Keyboard,
@@ -199,11 +200,45 @@ export function PanelView({
         e.preventDefault()
         viewerRef.current?.sendCtrlAltDel()
       }
+      // Only on the desktop tab: the terminal handles Ctrl+Shift+V itself, and
+      // the file manager has no use for it.
+      if (
+        e.ctrlKey &&
+        e.shiftKey &&
+        e.key.toLowerCase() === 'v' &&
+        panel.activeTab === 'desktop'
+      ) {
+        e.preventDefault()
+        void pasteToRemote()
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visible, panel.id])
+  }, [visible, panel.id, panel.activeTab])
+
+  /**
+   * Send the host clipboard to the remote desktop.
+   *
+   * RFB has no "paste" operation -- it only carries a clipboard, so this sets
+   * the remote selection. The user still presses paste on the remote side,
+   * exactly as they would between two local applications.
+   */
+  const pasteToRemote = useCallback(async (): Promise<void> => {
+    if (connection.vnc.viewOnly) return
+    try {
+      const text = await window.rd.clipboard.read()
+      if (!text) {
+        toast('info', 'Nothing on the clipboard to send.')
+        return
+      }
+      viewerRef.current?.pasteToRemote(text)
+      viewerRef.current?.focus()
+      toast('success', 'Clipboard sent to the remote desktop.')
+    } catch (err) {
+      toast('error', errorText(err))
+    }
+  }, [connection.vnc.viewOnly, toast])
 
   // --- Render --------------------------------------------------------------
 
@@ -348,6 +383,15 @@ export function PanelView({
           onClick={() => void captureRemote()}
         >
           <CameraOff size={14} />
+        </button>
+
+        <button
+          className="btn icon"
+          title="Send the clipboard to the remote desktop (Ctrl+Shift+V)"
+          disabled={!vncLive || connection.vnc.viewOnly}
+          onClick={() => void pasteToRemote()}
+        >
+          <ClipboardPaste size={14} />
         </button>
 
         <button

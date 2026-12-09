@@ -2,6 +2,7 @@ import { Monitor, MonitorPlay, Network, Plus, Server, TerminalSquare } from 'luc
 import { useApp } from '../store'
 import { QuickActions } from './Sidebar'
 import { formatRelative } from '../lib/format'
+import { PresenceBadge } from './Presence'
 
 export function Home() {
   const connections = useApp((s) => s.connections)
@@ -52,6 +53,7 @@ export function Home() {
                       <span className="nm">{connection.name}</span>
                     </span>
                     <span className="ch">{connection.host}</span>
+                    <PresenceBadge host={connection.host} />
                     <span className="cm">
                       <span>{formatRelative(connection.lastConnectedAt)}</span>
                       {connection.vnc.enabled ? (
@@ -87,6 +89,7 @@ export function Home() {
                     <span className="nm">{connection.name}</span>
                   </span>
                   <span className="ch">{connection.host}</span>
+                  <PresenceBadge host={connection.host} />
                   <span className="cm">
                     {connection.group ? <span className="badge">{connection.group}</span> : null}
                     <span className="badge">{connection.remoteOs}</span>

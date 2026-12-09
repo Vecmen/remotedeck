@@ -85,6 +85,15 @@ export const CH = {
   appInfo: 'app:info',
   appOpenExternal: 'app:openExternal',
 
+  /**
+   * Clipboard, via the main process rather than navigator.clipboard. Reading
+   * the clipboard from a renderer needs the clipboard-read permission, which is
+   * not reliably granted; Electron's own module always works and keeps the
+   * behaviour identical for the terminal and the VNC viewer.
+   */
+  clipboardRead: 'clipboard:read',
+  clipboardWrite: 'clipboard:write',
+
   // Updates
   updateState: 'update:state',
   updateCheck: 'update:check',

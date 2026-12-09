@@ -157,6 +157,11 @@ const api: RemoteDeckApi = {
     openExternal: (url: string) => call<void>(CH.appOpenExternal, url)
   },
 
+  clipboard: {
+    read: () => call<string>(CH.clipboardRead),
+    write: (text: string) => call<void>(CH.clipboardWrite, text)
+  },
+
   updates: {
     state: () => call<UpdateState>(CH.updateState),
     check: () => call<UpdateState>(CH.updateCheck),

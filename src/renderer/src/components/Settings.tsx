@@ -3,7 +3,7 @@ import { AlertTriangle, FolderOpen, ShieldCheck } from 'lucide-react'
 import { useApp } from '../store'
 import { errorText, refreshPrefs, refreshTailscale } from '../actions'
 import type { AppInfo } from '@shared/api'
-import type { Preferences } from '@shared/types'
+import type { Preferences, ThemeName } from '@shared/types'
 import { UpdatePanel } from './UpdatePanel'
 
 export function Settings() {
@@ -47,11 +47,17 @@ export function Settings() {
             <select
               id="st-theme"
               value={prefs.theme}
-              onChange={(e) => void patch({ theme: e.target.value as Preferences['theme'] })}
+              onChange={(e) => void patch({ theme: e.target.value as ThemeName })}
             >
+              <option value="system">Follow the system</option>
               <option value="dark">Dark</option>
               <option value="light">Light</option>
-              <option value="system">Follow the system</option>
+              <option value="oled">OLED &mdash; true black</option>
+              <option value="matrix">Matrix &mdash; green phosphor</option>
+              <option value="amber">Amber &mdash; CRT</option>
+              <option value="nord">Nord</option>
+              <option value="gruvbox">Gruvbox</option>
+              <option value="synthwave">Synthwave</option>
             </select>
           </div>
         </div>

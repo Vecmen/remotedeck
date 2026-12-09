@@ -1,4 +1,4 @@
-import { ipcMain, dialog, shell, app, BrowserWindow } from 'electron'
+import { ipcMain, dialog, shell, app, clipboard, BrowserWindow } from 'electron'
 import { CH, EV } from '@shared/channels'
 import { connectionStore } from './store/connections'
 import { prefsStore } from './store/prefs'
@@ -320,6 +320,13 @@ export function registerIpc(): void {
       throw new Error('Only http and https links can be opened.')
     }
     await shell.openExternal(url)
+  })
+
+  // --- Clipboard -----------------------------------------------------------
+
+  handle(CH.clipboardRead, () => clipboard.readText())
+  handle(CH.clipboardWrite, (text: string) => {
+    clipboard.writeText(text)
   })
 
   // --- Updates -------------------------------------------------------------

@@ -16,6 +16,7 @@ import {
 import { useApp, type Panel } from '../store'
 import { connectPanel, deleteConnection, ensureSsh, refreshConnections } from '../actions'
 import type { Connection } from '@shared/types'
+import { PresenceBadge } from './Presence'
 
 /** Connection state at a glance: grey idle, blue connecting, green up, red failed. */
 function StatusDot({ panel }: { panel?: Panel }): JSX.Element {
@@ -191,7 +192,10 @@ export function Sidebar() {
                   >
                     <StatusDot panel={panel} />
                     <span className="name">
-                      {connection.name}
+                      <span className="name-line">
+                        {connection.name}
+                        <PresenceBadge host={connection.host} compact />
+                      </span>
                       <span className="host">{connection.host || 'no address'}</span>
                     </span>
                     <span className="row-actions">

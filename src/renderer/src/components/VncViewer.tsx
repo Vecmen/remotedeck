@@ -167,10 +167,13 @@ export function VncViewer({
       rfb.approveServer()
     }
 
+    // The remote selection arrives as an RFB clipboard event. Mirrored to the
+    // host clipboard through the main process rather than navigator.clipboard,
+    // so copy out of a desktop and paste into one use the same path.
     const onClipboard = (e: Event): void => {
       const text = (e as CustomEvent<{ text: string }>).detail?.text
       if (typeof text === 'string' && text.length > 0) {
-        void navigator.clipboard.writeText(text).catch(() => undefined)
+        void window.rd.clipboard.write(text).catch(() => undefined)
       }
     }
 

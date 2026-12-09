@@ -275,8 +275,23 @@ export interface Screenshot {
 
 // --- Preferences ------------------------------------------------------------
 
+/**
+ * Every selectable theme. 'system' follows the OS light/dark setting and
+ * resolves to 'light' or 'dark'; the rest are explicit.
+ */
+export type ThemeName =
+  | 'dark'
+  | 'light'
+  | 'system'
+  | 'oled'
+  | 'matrix'
+  | 'amber'
+  | 'nord'
+  | 'gruvbox'
+  | 'synthwave'
+
 export interface Preferences {
-  theme: 'dark' | 'light' | 'system'
+  theme: ThemeName
   screenshotDir: string
   /** Confirm before overwriting during file transfers. */
   confirmOverwrite: boolean

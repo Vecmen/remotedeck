@@ -26,6 +26,8 @@ import { modeToString, parseMode } from '../src/main/files/modes'
 import * as p from '../src/main/files/posixPath'
 import { tailscaleStatus } from '../src/main/tailscale'
 import { WsTcpBridge, truncateReason } from '../src/main/vnc/wsBridge'
+import { findPeerForHost, parseLastSeen, presenceFor } from '../src/shared/tailscalePresence'
+import type { TailscalePeer, TailscaleStatus } from '../src/shared/types'
 
 let passed = 0
 let failed = 0
@@ -438,6 +440,88 @@ async function run(): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, 400))
     assert.equal(closedId, bridge.id, 'onClosed fired')
     await assert.rejects(() => connectOnce(url), 'port no longer accepts connections')
+  })
+
+  section('tailscale presence')
+
+  const peer = (over: Partial<TailscalePeer>): TailscalePeer => ({
+    id: 'n1',
+    hostName: 'host',
+    dnsName: 'host.tailnet.ts.net',
+    ips: ['100.64.0.1'],
+    os: 'linux',
+    online: true,
+    exitNode: false,
+    self: false,
+    tags: [],
+    ...over
+  })
+
+  const PEERS: TailscalePeer[] = [
+    peer({ id: 'a', hostName: 'bv-project', dnsName: 'bv-project.tailed8d52.ts.net', ips: ['100.64.0.10'] }),
+    peer({ id: 'b', hostName: 'web', dnsName: 'web.tailed8d52.ts.net', ips: ['100.64.0.11'], online: false, lastSeen: '2026-12-08T17:04:05Z' })
+  ]
+
+  await test('matches a saved host by its MagicDNS name', () => {
+    assert.equal(findPeerForHost('bv-project.tailed8d52.ts.net', PEERS)?.id, 'a')
+  })
+
+  await test('matches by address and by short hostname', () => {
+    assert.equal(findPeerForHost('100.64.0.11', PEERS)?.id, 'b')
+    assert.equal(findPeerForHost('bv-project', PEERS)?.id, 'a')
+  })
+
+  await test('ignores case and a trailing dot', () => {
+    assert.equal(findPeerForHost('BV-Project.TAILED8D52.ts.net.', PEERS)?.id, 'a')
+  })
+
+  await test('never matches a short peer name against a different domain', () => {
+    // "web.example.com" is someone else's host; matching it to the tailnet peer
+    // "web" would show presence for an entirely unrelated machine.
+    assert.equal(findPeerForHost('web.example.com', PEERS), null)
+  })
+
+  await test('returns null for an unknown host or empty input', () => {
+    assert.equal(findPeerForHost('nowhere.ts.net', PEERS), null)
+    assert.equal(findPeerForHost('   ', PEERS), null)
+  })
+
+  await test('reports online, offline with a last-seen time, and unknown', () => {
+    const status: TailscaleStatus = { available: true, peers: PEERS }
+    assert.equal(presenceFor('bv-project.tailed8d52.ts.net', status).state, 'online')
+
+    const off = presenceFor('web.tailed8d52.ts.net', status)
+    assert.equal(off.state, 'offline')
+    assert.equal(off.lastSeen, Date.parse('2026-12-08T17:04:05Z'))
+
+    assert.equal(presenceFor('somewhere.else', status).state, 'unknown')
+  })
+
+  await test('a host off the tailnet is unknown, never offline', () => {
+    // Claiming "offline" for a machine Tailscale knows nothing about would be
+    // asserting something we cannot observe.
+    const p = presenceFor('192.168.1.50', { available: true, peers: PEERS })
+    assert.equal(p.state, 'unknown')
+    assert.equal(p.lastSeen, null)
+  })
+
+  await test('treats this machine as online regardless of its Online flag', () => {
+    const self = peer({ id: 's', hostName: 'me', dnsName: 'me.tailed8d52.ts.net', self: true, online: false })
+    const status: TailscaleStatus = { available: true, peers: [], self }
+    assert.equal(presenceFor('me.tailed8d52.ts.net', status).state, 'online')
+  })
+
+  await test('unknown when Tailscale itself is unavailable', () => {
+    const p = presenceFor('bv-project', { available: false, reason: 'not installed', peers: [] })
+    assert.equal(p.state, 'unknown')
+    assert.equal(p.reason, 'not installed')
+  })
+
+  await test('rejects the zero timestamp Tailscale uses for never-seen peers', () => {
+    assert.equal(parseLastSeen('0001-01-01T00:00:00Z'), null)
+    assert.equal(parseLastSeen(undefined), null)
+    assert.equal(parseLastSeen('not a date'), null)
+    assert.equal(parseLastSeen('2026-12-08T17:04:05Z'), Date.parse('2026-12-08T17:04:05Z'))
   })
 
   section('tailscale')
