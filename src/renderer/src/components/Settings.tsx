@@ -5,6 +5,7 @@ import { errorText, refreshPrefs, refreshTailscale } from '../actions'
 import type { AppInfo } from '@shared/api'
 import type { Preferences, ThemeName } from '@shared/types'
 import { UpdatePanel } from './UpdatePanel'
+import { LogPanel } from './LogPanel'
 
 export function Settings() {
   const prefs = useApp((s) => s.prefs)
@@ -156,6 +157,8 @@ export function Settings() {
             </div>
           </div>
         </div>
+
+        <LogPanel patch={patch} />
 
         <div className="section">
           <h3>Security</h3>

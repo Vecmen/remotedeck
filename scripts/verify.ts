@@ -27,6 +27,15 @@ import * as p from '../src/main/files/posixPath'
 import { tailscaleStatus } from '../src/main/tailscale'
 import { WsTcpBridge, truncateReason } from '../src/main/vnc/wsBridge'
 import { findPeerForHost, parseLastSeen, presenceFor } from '../src/shared/tailscalePresence'
+import {
+  MAX_BYTES_PER_SOURCE,
+  dayFolder,
+  foldersToPrune,
+  hostSegment,
+  linuxSources,
+  parseDayFolder,
+  windowsSources
+} from '../src/main/logs/sources'
 import type { TailscalePeer, TailscaleStatus } from '../src/shared/types'
 
 let passed = 0
@@ -440,6 +449,101 @@ async function run(): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, 400))
     assert.equal(closedId, bridge.id, 'onClosed fired')
     await assert.rejects(() => connectOnce(url), 'port no longer accepts connections')
+  })
+
+  section('log collection')
+
+  await test('builds Linux sources that cap what they pull', () => {
+    const sources = linuxSources(25)
+    const names = sources.map((s) => s.name)
+    assert.ok(names.includes('journal'), 'collects the journal')
+    assert.ok(names.includes('summary'), 'records a host summary')
+
+    // Every log source must bound its output: an unbounded journal can be
+    // hundreds of megabytes, and the cap has to be applied remotely so the
+    // bytes are never pulled over the link at all.
+    for (const source of sources) {
+      if (source.name === 'summary') continue
+      assert.ok(
+        source.command.includes(`tail -c ${MAX_BYTES_PER_SOURCE}`),
+        `${source.name} caps its output`
+      )
+    }
+  })
+
+  await test('lets the real error through instead of hiding it', () => {
+    // /var/log/syslog exists but is unreadable to a normal user on Debian.
+    // Silencing the first attempt and falling through would report "no such
+    // file" about /var/log/messages, which is not what went wrong.
+    const syslog = linuxSources(25).find((s) => s.name === 'syslog')
+    assert.ok(syslog)
+    assert.ok(!syslog.command.includes('cat "$f" 2>/dev/null'), 'cat errors are not swallowed')
+    assert.ok(syslog.command.includes('[ -e "$f" ]'), 'picks the first path that exists')
+  })
+
+  await test('asks the journal for the window it was given', () => {
+    const [journal] = linuxSources(25).filter((s) => s.name === 'journal')
+    assert.ok(journal.command.includes('--since "25 hours ago"'))
+    assert.ok(journal.command.includes('--no-pager'), 'never blocks on a pager')
+  })
+
+  await test('builds Windows sources that bound the event count', () => {
+    const sources = windowsSources(25, 3000)
+    const system = sources.find((s) => s.name === 'system-events')
+    assert.ok(system)
+    assert.ok(system.command.includes('-MaxEvents 3000'))
+    assert.ok(system.command.includes('AddHours(-25)'))
+  })
+
+  await test('turns hosts into safe single path segments', () => {
+    assert.equal(hostSegment('BV-Project.tailed8d52.ts.net'), 'bv-project.tailed8d52.ts.net')
+    // An IPv6 literal is a legal host and an illegal Windows filename.
+    // Runs of illegal characters collapse to one underscore, so "::" is a
+    // single separator rather than two.
+    assert.equal(hostSegment('fd7a:115c::53e'), 'fd7a_115c_53e')
+    // Separators must never survive, or a host could write outside its folder.
+    assert.ok(!hostSegment('../../etc/passwd').includes('/'))
+    assert.ok(!hostSegment(String.raw`..\..\windows`).includes('\\'))
+    assert.equal(hostSegment(''), 'unknown-host')
+  })
+
+  await test('escapes Windows reserved device names', () => {
+    // "con.log" is not a file on Windows; it is the console.
+    assert.equal(hostSegment('con'), 'con_')
+    assert.equal(hostSegment('LPT1'), 'lpt1_')
+    assert.equal(hostSegment('console'), 'console')
+  })
+
+  await test('round-trips day folders and rejects impossible dates', () => {
+    assert.equal(dayFolder(new Date(2026, 11, 9)), '2026-12-09')
+    assert.equal(parseDayFolder('2026-12-09')?.getDate(), 9)
+    assert.equal(parseDayFolder('2026-02-30'), null)
+    assert.equal(parseDayFolder('not-a-day'), null)
+    assert.equal(parseDayFolder('2026-12-9'), null)
+  })
+
+  await test('prunes only day folders past the window', () => {
+    const now = new Date(2026, 11, 9)
+    const names = ['2026-12-09', '2026-12-08', '2026-11-25', 'notes', 'README.txt']
+
+    const doomed = foldersToPrune(names, 3, now)
+    assert.deepEqual(doomed, ['2026-11-25'])
+
+    // Anything that is not a day folder is left alone: the log directory is
+    // user-chosen and may hold files this app has no business deleting.
+    assert.ok(!doomed.includes('notes'))
+    assert.ok(!doomed.includes('README.txt'))
+  })
+
+  await test('keeps everything when retention is zero or negative', () => {
+    const now = new Date(2026, 11, 9)
+    assert.deepEqual(foldersToPrune(['2020-01-01'], 0, now), [])
+    assert.deepEqual(foldersToPrune(['2020-01-01'], -5, now), [])
+  })
+
+  await test('retention of 1 keeps today and drops yesterday', () => {
+    const now = new Date(2026, 11, 9)
+    assert.deepEqual(foldersToPrune(['2026-12-09', '2026-12-08'], 1, now), ['2026-12-08'])
   })
 
   section('tailscale presence')

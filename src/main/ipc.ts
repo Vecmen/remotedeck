@@ -1,4 +1,5 @@
 import { ipcMain, dialog, shell, app, clipboard, BrowserWindow } from 'electron'
+import { mkdirSync } from 'node:fs'
 import { CH, EV } from '@shared/channels'
 import { connectionStore } from './store/connections'
 import { prefsStore } from './store/prefs'
@@ -14,12 +15,15 @@ import { parseMode } from './files/modes'
 import { tailscaleStatus, preferredAddress, peerRemoteOs } from './tailscale'
 import { screenshots } from './screenshots'
 import { updater } from './updater'
+import { logCollector } from './logs/collector'
+import { startLogScheduler, stopLogScheduler } from './logs/scheduler'
 import type {
   Connection,
   ConnectionSecrets,
   NewConnection,
   Preferences,
-  Result
+  Result,
+  LogCollectionState
 } from '@shared/types'
 
 /** Wrap a handler so every IPC call resolves to a Result instead of throwing. */
@@ -329,6 +333,40 @@ export function registerIpc(): void {
     clipboard.writeText(text)
   })
 
+  // --- Log collection ------------------------------------------------------
+
+  const logsState = (): LogCollectionState => ({
+    running: logCollector.isRunning(),
+    dir: logCollector.dir(),
+    runs: logCollector.history()
+  })
+
+  handle(CH.logsState, () => logsState())
+  handle(CH.logsCollectNow, () => logCollector.collectAll('manual'))
+
+  handle(CH.logsOpenFolder, async (dir?: string) => {
+    const target = dir || logCollector.dir()
+    // The folder does not exist until the first run; creating it means "open
+    // logs" never fails on a fresh install with nothing collected yet.
+    mkdirSync(target, { recursive: true })
+    await shell.openPath(target)
+  })
+
+  handle(CH.logsChooseFolder, async () => {
+    const result = await dialog.showOpenDialog({
+      title: 'Choose where collected logs are stored',
+      defaultPath: logCollector.dir(),
+      properties: ['openDirectory', 'createDirectory']
+    })
+    if (result.canceled || !result.filePaths[0]) return null
+    prefsStore.set({ logDir: result.filePaths[0] })
+    return result.filePaths[0]
+  })
+
+  startLogScheduler()
+  logCollector.on('change', () => broadcast(EV.logsState, logsState()))
+  logCollector.on('progress', () => broadcast(EV.logsState, logsState()))
+
   // --- Updates -------------------------------------------------------------
 
   handle(CH.updateState, () => updater.current())
@@ -359,6 +397,7 @@ export function registerIpc(): void {
 
 /** Tear down every live resource before the app quits. */
 export function shutdown(): void {
+  stopLogScheduler()
   vncBridges.closeAll()
   sshManager.disposeAll()
 }

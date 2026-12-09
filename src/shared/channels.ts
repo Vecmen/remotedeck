@@ -94,6 +94,12 @@ export const CH = {
   clipboardRead: 'clipboard:read',
   clipboardWrite: 'clipboard:write',
 
+  // Log collection
+  logsState: 'logs:state',
+  logsCollectNow: 'logs:collectNow',
+  logsOpenFolder: 'logs:openFolder',
+  logsChooseFolder: 'logs:chooseFolder',
+
   // Updates
   updateState: 'update:state',
   updateCheck: 'update:check',
@@ -109,5 +115,6 @@ export const EV = {
   sshPrompt: 'ev:ssh:prompt',
   transferProgress: 'ev:transfer:progress',
   probeResult: 'ev:probe:result',
-  updateState: 'ev:update:state'
+  updateState: 'ev:update:state',
+  logsState: 'ev:logs:state'
 } as const

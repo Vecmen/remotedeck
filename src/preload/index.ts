@@ -21,7 +21,9 @@ import type {
   TailscaleStatus,
   TransferTask,
   UpdateState,
-  VncEndpoint
+  VncEndpoint,
+  LogCollectionRun,
+  LogCollectionState
 } from '@shared/types'
 
 /**
@@ -162,6 +164,13 @@ const api: RemoteDeckApi = {
     write: (text: string) => call<void>(CH.clipboardWrite, text)
   },
 
+  logs: {
+    state: () => call<LogCollectionState>(CH.logsState),
+    collectNow: () => call<LogCollectionRun>(CH.logsCollectNow),
+    openFolder: (dir?: string) => call<void>(CH.logsOpenFolder, dir),
+    chooseFolder: () => call<string | null>(CH.logsChooseFolder)
+  },
+
   updates: {
     state: () => call<UpdateState>(CH.updateState),
     check: () => call<UpdateState>(CH.updateCheck),
@@ -190,7 +199,8 @@ const api: RemoteDeckApi = {
     onSshPrompt: (fn) => on(EV.sshPrompt, fn),
     onTransferProgress: (fn) => on(EV.transferProgress, fn),
     onProbeResult: (fn) => on(EV.probeResult, fn),
-    onUpdateState: (fn) => on(EV.updateState, fn)
+    onUpdateState: (fn) => on(EV.updateState, fn),
+    onLogsState: (fn) => on(EV.logsState, fn)
   }
 }
 

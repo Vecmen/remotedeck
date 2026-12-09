@@ -303,6 +303,51 @@ export interface Preferences {
   /** Maximum simultaneous SFTP transfers. */
   maxConcurrentTransfers: number
   sidebarWidth: number
+  /**
+   * Daily log collection. Off by default: it opens an SSH session to every
+   * saved host on a timer, which is not something to start doing silently.
+   */
+  logCollectionEnabled: boolean
+  logDir: string
+  /** Day folders older than this are deleted after each run. 0 keeps everything. */
+  logRetentionDays: number
+}
+
+export type LogHostStatus = 'ok' | 'empty' | 'skipped' | 'error'
+
+export interface LogFileResult {
+  name: string
+  bytes: number
+  /** Why this source produced nothing, when it produced nothing. */
+  note?: string
+}
+
+export interface LogHostResult {
+  connectionId: string
+  name: string
+  host: string
+  status: LogHostStatus
+  /** Folder the files were written to, when any were. */
+  dir?: string
+  /** Why it was skipped, empty or failed. */
+  detail?: string
+  files: LogFileResult[]
+}
+
+export interface LogCollectionRun {
+  startedAt: string
+  finishedAt: string
+  /** Local calendar day, YYYY-MM-DD. */
+  day: string
+  dir: string
+  trigger: 'manual' | 'scheduled'
+  results: LogHostResult[]
+}
+
+export interface LogCollectionState {
+  running: boolean
+  dir: string
+  runs: LogCollectionRun[]
 }
 
 // --- IPC results ------------------------------------------------------------

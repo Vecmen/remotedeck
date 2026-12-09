@@ -1,5 +1,5 @@
 import { JsonFile } from './jsonFile'
-import { PREFS_FILE, defaultScreenshotDir } from './paths'
+import { PREFS_FILE, defaultScreenshotDir, defaultLogDir } from './paths'
 import type { Preferences } from '@shared/types'
 
 function defaults(): Preferences {
@@ -11,7 +11,10 @@ function defaults(): Preferences {
     defaultPrivateKeyPath: '',
     autoProbeDisplays: true,
     maxConcurrentTransfers: 2,
-    sidebarWidth: 280
+    sidebarWidth: 280,
+    logCollectionEnabled: false,
+    logDir: defaultLogDir(),
+    logRetentionDays: 14
   }
 }
 

@@ -1401,6 +1401,55 @@ textarea {
 }
 
 /* --------------------------------------------------------------------------
+   Log collection
+   -------------------------------------------------------------------------- */
+
+.log-last {
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+
+.log-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+  font-size: 12px;
+}
+.log-row .log-name {
+  min-width: 140px;
+  color: var(--text);
+}
+.log-row .log-detail {
+  color: var(--text-faint);
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.log-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--text-faint);
+}
+.log-dot.ok {
+  background: var(--ok);
+}
+.log-dot.error {
+  background: var(--err);
+}
+.log-dot.empty,
+.log-dot.skipped {
+  background: transparent;
+  border: 1.5px solid var(--text-faint);
+}
+
+/* --------------------------------------------------------------------------
    Updates
    -------------------------------------------------------------------------- */
 

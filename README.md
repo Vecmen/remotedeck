@@ -46,6 +46,7 @@ screenshots. You can turn tunnelling off per connection if you need to.
 | **Presence** | Saved hosts show whether they are up on the tailnet, and when they were last seen if not. |
 | **Clipboard** | Copy and paste text both ways, in the desktop viewer and the terminal. |
 | **Themes** | Dark, Light, OLED true black, Matrix, Amber CRT, Nord, Gruvbox, Synthwave, or follow the system. |
+| **Log collection** | Optional daily sweep of every saved host's system logs into dated folders, with retention. |
 
 ---
 
@@ -191,6 +192,41 @@ selected is passed through to the remote program rather than swallowed.
 Both paths read and write the clipboard in the main process rather than through
 `navigator.clipboard`, because reading from a renderer needs a permission that
 is not reliably granted.
+
+### Daily log collection
+
+Off by default. It opens an SSH session to every saved host on a timer, which is
+not a thing to start doing silently — turn it on in Settings.
+
+**It only runs while RemoteDeck is open.** This is a timer inside the app, not a
+Windows scheduled task, and the app catches up rather than pretending otherwise:
+on launch, and hourly after that, it asks whether today has been collected and
+runs if not. Open the app once a week and you get one collection a week. A
+manual *Collect now* counts as that day's run.
+
+Logs land in `<folder>/YYYY-MM-DD/<host>/<source>.log`. Day folders past the
+retention window are deleted after each run; anything that is not a day folder
+is left alone, because the log directory is user-chosen and may hold files this
+app did not create.
+
+Two kinds of host are skipped, each with a reason shown in Settings:
+
+- **Offline on Tailscale**, so the run does not sit waiting on a dead host.
+- **Anything that would need a password typed.** An unattended run that hit a
+  keyboard-interactive prompt would wait forever, so hosts without agent auth, a
+  key, or a saved password are skipped rather than risked.
+
+Collected per host: a summary (kernel, uptime, disk, memory), the systemd
+journal, syslog, the auth log, the kernel ring buffer and the X server log on
+Linux; a summary plus the System and Application event logs on Windows. Each
+source is capped at 2 MB, applied *on the remote side* — a busy journal runs to
+hundreds of megabytes, and the point is not to pull that over the link at all.
+
+When a source yields nothing, the reason is recorded rather than a bare "nothing
+to collect": `/var/log/syslog` and `/var/log/auth.log` are mode 640 root:adm on
+Debian, and `dmesg` is root-only on most current kernels, so a normal login gets
+"Permission denied" — which is a different answer from "this host has no such
+log", and only one of them is worth acting on.
 
 ### Presence, and the difference between offline and unknown
 

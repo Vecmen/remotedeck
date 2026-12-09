@@ -18,7 +18,9 @@ import type {
   TailscaleStatus,
   TransferTask,
   UpdateState,
-  VncEndpoint
+  VncEndpoint,
+  LogCollectionRun,
+  LogCollectionState
 } from './types'
 
 export interface AppInfo {
@@ -197,6 +199,15 @@ export interface RemoteDeckApi {
     write: (text: string) => Promise<void>
   }
 
+  logs: {
+    state: () => Promise<LogCollectionState>
+    /** Collect now, regardless of whether the schedule is enabled. */
+    collectNow: () => Promise<LogCollectionRun>
+    openFolder: (dir?: string) => Promise<void>
+    /** Pick a new log folder; resolves to null when cancelled. */
+    chooseFolder: () => Promise<string | null>
+  }
+
   updates: {
     /** The current state, without starting anything. */
     state: () => Promise<UpdateState>
@@ -226,5 +237,6 @@ export interface RemoteDeckApi {
       fn: (payload: { connectionId: string; result: ProbeResult }) => void
     ) => Unsubscribe
     onUpdateState: (fn: (state: UpdateState) => void) => Unsubscribe
+    onLogsState: (fn: (state: LogCollectionState) => void) => Unsubscribe
   }
 }
