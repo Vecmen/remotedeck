@@ -173,12 +173,6 @@ export function UpdatePanel() {
               <span>Could not check for updates: {update.error}</span>
             </div>
           )}
-
-          {update.feed && (
-            <span className="hint" style={{ display: 'block', marginTop: 10 }}>
-              Updates come from {update.feed}
-            </span>
-          )}
         </>
       )}
     </div>

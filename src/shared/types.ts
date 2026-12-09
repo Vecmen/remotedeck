@@ -368,11 +368,6 @@ export interface UpdateState {
   error?: string
   /** Set when phase is 'unsupported', explaining why. */
   reason?: string
-  /**
-   * The feed the app is pointed at, shown in the UI so a misconfigured
-   * provider is visible rather than silently never finding anything.
-   */
-  feed?: string
   /** Epoch millis of the last completed check. */
   lastCheckedAt?: number
 }

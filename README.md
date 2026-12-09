@@ -284,8 +284,8 @@ and `latest.yml` to a GitHub release. Installed copies find it on their next che
 > `electron-builder.yml` is where a certificate would be configured.
 
 If `Check for updates` reports that no feed is configured, the build was packaged without the
-`publish` block -- the Settings pane shows which feed it is pointed at, so a wrong `repository`
-value is visible rather than silent.
+`publish` block. To see which feed a build actually carries, read
+`resources/app-update.yml` inside the installed app -- a wrong `repository` value shows up there.
 
 [electron-updater]: https://www.electron.build/auto-update
 
@@ -294,8 +294,8 @@ value is visible rather than silent.
 `npm run verify` exercises the logic that clicking cannot reach: every remote-probe parser against
 captured `xrandr`, `ss`, `netstat`, `vncserver -list`, `loginctl` and PowerShell output; the POSIX
 path and file-mode helpers; the real `WsTcpBridge` against a throwaway TCP echo server, including
-binary fidelity, token rejection, failure reporting and client replacement; the update-feed parser
-against a real generated `app-update.yml`; and the live Tailscale CLI on this machine.
+binary fidelity, token rejection, failure reporting and client replacement; and the live Tailscale
+CLI on this machine.
 
 It is a real harness, not decoration — it caught three genuine bugs during development, including a
 race where the bridge could drop a client's opening bytes because its message handler was attached

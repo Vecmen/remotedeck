@@ -13,11 +13,10 @@
  */
 import { app } from 'electron'
 import { EventEmitter } from 'events'
-import { existsSync, readFileSync } from 'fs'
+import { existsSync } from 'fs'
 import { join } from 'path'
 import electronUpdater from 'electron-updater'
 import type { UpdateInfo, ProgressInfo } from 'electron-updater'
-import { parseFeedDescription } from './updateFeed'
 import type { UpdateRelease, UpdateState } from '@shared/types'
 
 // electron-updater is CommonJS and its named exports are not reliably picked up
@@ -27,21 +26,6 @@ const { autoUpdater } = electronUpdater
 /** Where electron-builder writes the generated feed configuration. */
 function updateConfigPath(): string {
   return join(process.resourcesPath, 'app-update.yml')
-}
-
-/**
- * Describe the configured feed so the Settings pane can show what the app is
- * actually pointed at. A missing or unreadable file degrades to undefined
- * rather than throwing during a status read.
- */
-function describeFeed(): string | undefined {
-  try {
-    const file = updateConfigPath()
-    if (!existsSync(file)) return undefined
-    return parseFeedDescription(readFileSync(file, 'utf8'))
-  } catch {
-    return undefined
-  }
 }
 
 function toRelease(info: UpdateInfo): UpdateRelease {
@@ -138,14 +122,14 @@ class UpdateController extends EventEmitter {
   current(): UpdateState {
     const reason = this.blockedReason()
     if (reason) {
-      return { ...this.state, phase: 'unsupported', reason, feed: describeFeed() }
+      return { ...this.state, phase: 'unsupported', reason }
     }
-    return { ...this.state, feed: describeFeed() }
+    return { ...this.state }
   }
 
   async check(): Promise<UpdateState> {
     const reason = this.blockedReason()
-    if (reason) return this.set({ phase: 'unsupported', reason, feed: describeFeed() })
+    if (reason) return this.set({ phase: 'unsupported', reason })
 
     this.wire()
     this.set({ phase: 'checking', error: undefined, reason: undefined })
@@ -156,7 +140,7 @@ class UpdateController extends EventEmitter {
 
       // checkForUpdates resolves null when the updater declines to run at all.
       if (!result) {
-        return this.set({ phase: 'current', lastCheckedAt, feed: describeFeed() })
+        return this.set({ phase: 'current', lastCheckedAt })
       }
 
       // electron-updater reports the newest release whether or not it is newer
@@ -165,22 +149,20 @@ class UpdateController extends EventEmitter {
       return this.set({
         phase: newer ? 'available' : 'current',
         release: newer ? toRelease(result.updateInfo) : undefined,
-        lastCheckedAt,
-        feed: describeFeed()
+        lastCheckedAt
       })
     } catch (err) {
       return this.set({
         phase: 'error',
         error: err instanceof Error ? err.message : String(err),
-        lastCheckedAt: Date.now(),
-        feed: describeFeed()
+        lastCheckedAt: Date.now()
       })
     }
   }
 
   async download(): Promise<UpdateState> {
     const reason = this.blockedReason()
-    if (reason) return this.set({ phase: 'unsupported', reason, feed: describeFeed() })
+    if (reason) return this.set({ phase: 'unsupported', reason })
     if (this.state.phase !== 'available') {
       throw new Error('No update is waiting to be downloaded — check for updates first.')
     }
